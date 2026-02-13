@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+google-generativeai
+xhtml2pdf
+pydantic
+jinja2
+python-multipart
+python-dotenv
+requests
+httpx
