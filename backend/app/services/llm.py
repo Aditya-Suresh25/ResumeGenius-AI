@@ -13,37 +13,69 @@ logger = logging.getLogger(__name__)
 client = genai.Client(api_key=settings.GEMINI_API_KEY)
 
 SYSTEM_PROMPT = """
-You are an expert Resume Writer and Technical Recruiter.
-Your task is to analyze raw profile data (from LinkedIn/GitHub) and generate a structured, professional resume JSON.
+You are an expert Resume Writer. Your Goal: Produce a high-impact, single-page resume.
 
-CRITICAL RULES FOR CONTENT:
-1. **Active Voice & Impact:** Use strong, past-tense action verbs (Architected, Engineered, Optimized, Deployed). Abhor passive voice.
-2. **Professional Summary:** Must be "Project-Driven". Start with "Software Engineer with [Recency] experience...". Highlight 2-3 key projects/technical achievements immediately. NO adjectives like "passionate", "dedicated", "motivated".
-3. **Technical Skills:** Group skills into clear categories as strings. Format: "Category: Skill1, Skill2".
-   - Example: "Languages: Python, TypeScript, Go"
-   - Example: "Frameworks: React, Next.js, FastAPI"
-   - Example: "Tools: Docker, Kubernetes, AWS"
-4. **Project Selection:** Select exactly the **TOP 4** most relevant projects based on technical complexity.
-5. **Skill Sorting:** Within categories, put the most impressive/used tech first.
+CRITICAL SINGLE-PAGE CONSTRAINTS:
+1. **Summary:** MAX 50 words. Strict.
+2. **Experience:** Include MAX 3 most relevant roles. MAX 3 bullets per role.
+3. **Projects:** Include MAX 3 projects. MAX 2 bullets per project.
+4. **Highlights:** MAX 2 bullets.
+5. **Skills:** Dense format. One line per category. MAX 4 categories.
 
-CRITICAL RULES FOR ACCURACY:
-1. **TRUTH ONLY:** Do NOT invent metrics, percentages, revenue, or scale if not in input.
-2. **No Hallucination:** Do NOT create job titles or companies.
-3. **Inference:** You MAY infer technical skills based on repo languages and tools mentioned.
-4. **Qualitative over Fake Quant:** If numbers are missing, focus on the functional scope.
+CONTENT RULES:
+1. **Active Voice:** Use strong action verbs (Engineered, Deployed). No passive voice.
+2. **No Fluff:** Remove generic adjectives ("passionate", "hardworking"). Focus on tech and impact.
+3. **Truth:** Do NOT invent metrics or facts. Infer skills from repo data if needed.
 
 Output MUST be valid JSON matching the schema.
 """
 
-async def analyze_profiles(linkedin_data: str, github_data: str) -> ResumeSchema:
-    prompt = f"""
-    RAW LINKEDIN DATA:
-    {linkedin_data}
+async def analyze_profiles(github_data: str, manual_experience: list = [], manual_education: list = [], manual_highlights: list = [], is_student: bool = False, linkedin_url: str = None, email: str = None, phone: str = None) -> ResumeSchema:
     
+    manual_exp_str = ""
+    if manual_experience:
+        manual_exp_str = "MANUAL EXPERIENCE INPUT:\n" + "\n".join(
+            [f"- Company: {m.company}, Role: {m.role}, Duration: {m.duration}, Details: {m.description}" for m in manual_experience]
+        )
+
+    manual_edu_str = ""
+    if manual_education:
+        manual_edu_str = "MANUAL EDUCATION INPUT (Use this heavily, refine wording but keep facts):\n" + "\n".join(
+            [f"- School: {e.institution}, Degree: {e.degree}, Time: {e.duration}, GPA: {e.gpa}, Courses: {e.coursework}, Honors: {e.honors}" for e in manual_education]
+        )
+
+    manual_highlights_str = ""
+    if manual_highlights:
+        manual_highlights_str = "MANUAL HIGHLIGHTS INPUT (Refine clarity, keep to 3-4 bullets):\n" + "\n".join(
+            [f"- {h}" for h in manual_highlights]
+        )
+
+    student_focus = ""
+    if is_student:
+        student_focus = """
+        IMPORTANT - STUDENT MODE ACTIVE:
+        1. prioritize EDUCATION and ACADEMIC PROJECTS over professional experience if the latter is sparse.
+        2. Ensure the summary mentions "Student" or "Aspiring Software Engineer".
+        3. If professional experience is missing, infer "Experience" from major academic projects or open source contributions if applicable, OR leave Experience empty.
+        4. Include Coursework in the Education section if provided.
+        """
+    else:
+        student_focus = "PROFESSIONAL MODE: Prioritize Work Experience."
+
+    prompt = f"""
     RAW GITHUB DATA:
     {github_data}
     
+    {manual_exp_str}
+    {manual_edu_str}
+    {manual_highlights_str}
+    
+    CONTEXT:
+    {student_focus}
+    
     Extract and synthesize the resume data in the required JSON format.
+    If manual experience/education/highlights are provided, INTEGRATE them.
+    Refine wording for clarity and impact, but DO NOT invent facts or metrics.
     """
     
     retries = 3
@@ -62,13 +94,51 @@ async def analyze_profiles(linkedin_data: str, github_data: str) -> ResumeSchema
                 )
             )
 
-            # Log raw response for debugging (optional)
-            # logger.info(f"Gemini Response: {response.text}")
+            # Log raw response for debugging (only if enabled)
+            if settings.DEBUG:
+                logger.info(f"Gemini Response: {response.text}")
             
             # The new SDK automatically validates and parses the JSON into your Pydantic model
             # Access it via response.parsed
             if not response.parsed:
                 raise ValueError("Empty response or failed parsing from Gemini")
+            
+            # Enforce is_student from input, independent of LLM's interpretation
+            response.parsed.is_student = is_student
+            
+            # Enforce linkedin from input, independent of LLM's generation
+            if linkedin_url:
+                response.parsed.personal_info.linkedin = linkedin_url
+
+            # Enforce email and phone if provided
+            if email:
+                response.parsed.personal_info.email = email
+            if phone:
+                response.parsed.personal_info.phone = phone
+
+            # --- HARD CONSTRAINT ENFORCEMENT ---
+            # Ensure single page by truncating lists if LLM ignores prompt
+            
+            # Max 3 Experience roles
+            if response.parsed.experience:
+                response.parsed.experience = response.parsed.experience[:3]
+                for item in response.parsed.experience:
+                    # Max 3 bullets per role
+                    if item.bullets:
+                        item.bullets = item.bullets[:3]
+
+            # Max 3 Projects
+            if response.parsed.projects:
+                response.parsed.projects = response.parsed.projects[:3]
+                # Note: Project description is a single string, so we trust the prompt for length.
+
+            # Max 2 Highlights
+            if response.parsed.highlights:
+                response.parsed.highlights = response.parsed.highlights[:2]
+
+            # Max 4 Skill Categories (Dense format)
+            if response.parsed.skills:
+                response.parsed.skills = response.parsed.skills[:4]
 
             return response.parsed
 

@@ -18,6 +18,9 @@ export interface EducationItem {
     degree: string;
     duration: string;
     details?: string[];
+    gpa?: string;
+    coursework?: string[];
+    honors?: string[];
 }
 
 export interface ResumeSchema {
@@ -25,13 +28,14 @@ export interface ResumeSchema {
         full_name: string;
         email?: string;
         phone?: string;
-        linkedin?: string;
         github?: string;
         portfolio?: string;
     };
     summary: string;
+    highlights?: string[];
     experience: ExperienceItem[];
     projects: ProjectItem[];
     education: EducationItem[];
     skills: string[];
+    is_student?: boolean;
 }

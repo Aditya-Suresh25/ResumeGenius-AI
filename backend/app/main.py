@@ -7,17 +7,21 @@ print("USE_REAL_GITHUB =", settings.USE_REAL_GITHUB)
 
 app = FastAPI(title="ResumeGenius AI Backend")
 
+import os
+
 # CORS setup for Frontend communication
+frontend_url = os.getenv("FRONTEND_URL", "http://localhost:3000")
 origins = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    frontend_url
 ]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 

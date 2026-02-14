@@ -17,10 +17,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ({ className, children, isLoading, variant = 'primary', size = 'md', disabled, ...props }, ref) => {
         const variants = {
-            primary: 'bg-blue-600 text-white hover:bg-blue-700',
-            secondary: 'bg-slate-800 text-white hover:bg-slate-900',
-            outline: 'border-2 border-slate-200 hover:bg-slate-50 text-slate-900',
-            ghost: 'hover:bg-slate-100 text-slate-600',
+            primary: 'clay-button hover:bg-blue-700 active:scale-95',
+            secondary: 'clay-button-secondary hover:bg-slate-50',
+            outline: 'border-2 border-slate-200 hover:bg-slate-50 text-slate-900 rounded-2xl',
+            ghost: 'hover:bg-slate-100 text-slate-600 rounded-xl',
         };
 
         const sizes = {

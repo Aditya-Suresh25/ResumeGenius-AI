@@ -4,6 +4,7 @@ import { Button } from './ui/Button';
 import { Input } from './ui/Input';
 import { Download, Edit2, Eye, EyeOff, ArrowUp, ArrowDown, Trash2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { clsx } from 'clsx';
 
 // Extended types for UI state (visibility)
@@ -101,8 +102,29 @@ export function ResumePreview({ data, onUpdate, onDownload }: ResumePreviewProps
         );
     };
 
+    // Quality Score Calculation
+    const calculateScore = () => {
+        let score = 0;
+        if (data.education.length > 0) score += 15;
+        if (data.education.some(e => e.gpa || (e.coursework && e.coursework.length > 0))) score += 10;
+        if (data.projects.length >= 3) score += 20;
+        if (data.experience.length > 0) score += 20;
+        if (data.skills.length > 0) score += 15;
+        if (data.summary.length > 50 && data.summary.length < 500) score += 10; // Reasonable summary
+        if (data.skills.some(s => s.includes(':'))) score += 10; // Grouped skills
+
+        return Math.min(100, score);
+    };
+
+    const score = calculateScore();
+    const getScoreColor = (s: number) => {
+        if (s >= 80) return 'text-green-600 bg-green-50 border-green-200';
+        if (s >= 50) return 'text-amber-600 bg-amber-50 border-amber-200';
+        return 'text-red-600 bg-red-50 border-red-200';
+    };
+
     return (
-        <div className="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden flex flex-col h-[800px]">
+        <div className="flex flex-col h-full bg-white">
             <div className="border-b border-slate-100 bg-slate-50/50 p-4 flex justify-between items-center shrink-0">
                 <div className="flex items-center gap-4">
                     <Button
@@ -114,9 +136,10 @@ export function ResumePreview({ data, onUpdate, onDownload }: ResumePreviewProps
                         <Edit2 className="h-4 w-4" />
                         {isEditing ? 'Done Editing' : 'Edit Content'}
                     </Button>
-                    {isEditing && <span className="text-xs text-slate-500">Click text to edit. Use headers to reorder/hide.</span>}
+                    {isEditing && <span className="text-xs text-slate-500">Click text to edit.</span>}
                 </div>
-                <Button onClick={onDownload} size="sm" className="gap-2">
+
+                <Button onClick={onDownload} size="sm" className="gap-2 clay-button shadow-none">
                     <Download className="h-4 w-4" />
                     Download PDF
                 </Button>
@@ -132,7 +155,6 @@ export function ResumePreview({ data, onUpdate, onDownload }: ResumePreviewProps
                         {/* Note: Contact info editing simplified for MVP */}
                         {data.personal_info.email && <span>{data.personal_info.email}</span>}
                         {data.personal_info.phone && <span>| {data.personal_info.phone}</span>}
-                        {data.personal_info.linkedin && <span>| {data.personal_info.linkedin}</span>}
                         {data.personal_info.github && <span>| {data.personal_info.github}</span>}
                     </div>
                 </div>
@@ -146,6 +168,22 @@ export function ResumePreview({ data, onUpdate, onDownload }: ResumePreviewProps
                         <EditableText value={data.summary} path="summary" multiline />
                     </div>
                 </div>
+
+                {/* Highlights */}
+                {data.highlights && data.highlights.length > 0 && (
+                    <div className="mb-6">
+                        <h2 className="text-sm font-bold text-slate-900 uppercase border-b border-slate-300 mb-2 pb-1">
+                            Highlights
+                        </h2>
+                        <ul className="list-disc list-outside ml-4 space-y-1">
+                            {data.highlights.map((highlight, idx) => (
+                                <li key={idx} className="text-sm text-slate-700 pl-1">
+                                    <EditableText value={highlight} path={`highlights[${idx}]`} />
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
 
                 {/* Skills */}
                 <div className="mb-6">
@@ -256,7 +294,9 @@ export function ResumePreview({ data, onUpdate, onDownload }: ResumePreviewProps
                                         <h3 className="font-bold text-slate-900 text-sm">
                                             <EditableText value={proj.name} path={`projects[${idx}].name`} />
                                         </h3>
-                                        {/* Link editing simplified */}
+                                        <span className="text-xs text-slate-600">
+                                            {proj.link && <EditableText value={proj.link} path={`projects[${idx}].link`} />}
+                                        </span>
                                     </div>
                                     <p className="text-xs text-slate-600 mb-1">
                                         <span className="font-semibold">Tech:</span> {proj.technologies.join(', ')}
@@ -270,19 +310,32 @@ export function ResumePreview({ data, onUpdate, onDownload }: ResumePreviewProps
                     </div>
                 </div>
 
-                {/* Education (Simplified for MVP, just list) */}
+                {/* Education */}
                 <div className="mb-6">
                     <h2 className="text-sm font-bold text-slate-900 uppercase border-b border-slate-300 mb-4 pb-1">
                         Education
                     </h2>
-                    <div className="space-y-3">
+                    <div className="space-y-4">
                         {data.education.map((edu, idx) => (
-                            <div key={idx} className="flex justify-between items-baseline">
-                                <div>
+                            <div key={idx} className="flex flex-col">
+                                <div className="flex justify-between items-baseline">
                                     <h3 className="font-bold text-slate-900 text-sm">{edu.institution}</h3>
-                                    <div className="text-sm text-slate-700">{edu.degree}</div>
+                                    <span className="text-xs text-slate-600 font-medium">{edu.duration}</span>
                                 </div>
-                                <span className="text-xs text-slate-600 font-medium">{edu.duration}</span>
+                                <div className="text-sm text-slate-700">
+                                    {edu.degree}
+                                    {edu.gpa && <span className="text-slate-500"> | GPA: {edu.gpa}</span>}
+                                </div>
+                                {edu.honors && edu.honors.length > 0 && (
+                                    <div className="text-xs italic text-slate-600 mt-1">
+                                        Honors: {edu.honors.join(', ')}
+                                    </div>
+                                )}
+                                {data.is_student && edu.coursework && edu.coursework.length > 0 && (
+                                    <div className="text-xs text-slate-700 mt-1">
+                                        <span className="font-semibold">Coursework:</span> {edu.coursework.join(', ')}
+                                    </div>
+                                )}
                             </div>
                         ))}
                     </div>

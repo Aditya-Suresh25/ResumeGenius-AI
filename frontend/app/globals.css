@@ -13,13 +13,140 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    /* Force Light Mode variables even in dark preference */
+    --background: #ffffff;
+    --foreground: #171717;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: #f0f4f8;
+  /* Very light cool gray */
+  color: #1e293b;
+  /* Slate-800 */
+  font-family: 'Inter', sans-serif;
+}
+
+/* Claymorphism Utilities - Matte & Soft */
+
+/* Main Card: Raised surface */
+.clay-card {
+  background: #ffffff;
+  border-radius: 24px;
+  border: 1px solid #ffffff;
+  box-shadow:
+    12px 12px 24px #cbd5e1,
+    -12px -12px 24px #ffffff;
+}
+
+/* Small Card */
+.clay-card-sm {
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid #ffffff;
+  box-shadow:
+    6px 6px 12px #cbd5e1,
+    -6px -6px 12px #ffffff;
+}
+
+/* Input: Inset */
+/* Input: Inset */
+/* Input: Inset - Softer, less rounded */
+.clay-input {
+  background: #f8fafc;
+  /* Lighter background */
+  border-radius: 8px;
+  /* Reduced specific radius for cleaner look */
+  border: 1px solid #e2e8f0;
+  /* Subtle border for structure */
+  color: #334155;
+  box-shadow:
+    inset 2px 2px 4px #e2e8f0,
+    inset -2px -2px 4px #ffffff;
+  /* Very subtle inset */
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  font-size: 16px;
+  /* Prevents iOS zoom on focus */
+}
+
+@media (min-width: 768px) {
+  .clay-input {
+    font-size: 0.875rem;
+    /* 14px on desktop */
+  }
+}
+
+.clay-input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow:
+    inset 3px 3px 6px #e2e8f0,
+    inset -3px -3px 6px #ffffff;
+  color: #0f172a;
+}
+
+/* Primary Button */
+/* Primary Button */
+.clay-button {
+  background: #3b82f6;
+  color: white;
+  border-radius: 16px;
+  border: none;
+  font-weight: 600;
+  box-shadow:
+    8px 8px 16px #bfdbfe,
+    -8px -8px 16px #ffffff;
+  transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.clay-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #2563eb;
+  box-shadow:
+    12px 12px 24px #bfdbfe,
+    -12px -12px 24px #ffffff;
+}
+
+.clay-button:active:not(:disabled) {
+  transform: translateY(1px);
+  background: #1d4ed8;
+  box-shadow:
+    inset 4px 4px 8px #1e40af,
+    inset -4px -4px 8px #60a5fa;
+}
+
+.clay-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+  background: #93c5fd;
+}
+
+/* Secondary Button */
+.clay-button-secondary {
+  background: #f8fafc;
+  color: #475569;
+  border-radius: 16px;
+  font-weight: 500;
+  box-shadow:
+    5px 5px 10px #cbd5e1,
+    -5px -5px 10px #ffffff;
+  transition: transform 0.1s ease;
+}
+
+.clay-button-secondary:hover {
+  transform: translateY(-1px);
+  color: #1e293b;
+  box-shadow:
+    7px 7px 14px #cbd5e1,
+    -7px -7px 14px #ffffff;
+}
+
+.clay-button-secondary:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 3px 3px 6px #cbd5e1,
+    inset -3px -3px 6px #ffffff;
 }
