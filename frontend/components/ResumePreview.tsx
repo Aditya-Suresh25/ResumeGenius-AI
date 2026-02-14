@@ -1,4 +1,6 @@
 
+"use client";
+
 import { ResumeSchema, ExperienceItem, ProjectItem, EducationItem } from '@/lib/types';
 import { Button } from './ui/Button';
 import { Input } from './ui/Input';
